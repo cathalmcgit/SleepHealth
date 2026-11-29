@@ -15,8 +15,6 @@ library(tidyverse)
 
 # Importing, Cleaning & Preparing Data ----
 
-### Slide 1 ----
-
 # Import CSV file
 sleep_health_original <- read.csv("data/SleepHealth.csv")
 
@@ -52,6 +50,7 @@ sleep_health <- sleep_health %>%
 sleep_health <- sleep_health %>% 
   mutate(Sleep.Disorder = factor(Sleep.Disorder,levels = c("None", "Sleep Apnea", "Insomnia"),ordered = TRUE))
 
+
 # Creating quality of sleep categories using sleep scores 
 sleep_health <- sleep_health %>% 
   mutate(sleep_quality = case_when( 
@@ -62,6 +61,8 @@ sleep_health <- sleep_health %>%
     Quality.of.Sleep %in% c(9, 10) ~ "Excellent", 
     TRUE ~ NA_character_ )) 
 
+
+### Slide 2 ---- Overview of Sleep Health and Lifestyle Dataset ----
 # overview of updated data set
 str(sleep_health)
 summary(sleep_health)
@@ -104,6 +105,39 @@ save(sleep_health, file = 'data/SleepHealth_Updated.rda')
 #*******************************************************************************
 
 ## Q2 - Exploratory Data Analysis ----
+
+### Slide 14 ---- Bar Charts of Sleep Disorders and BMI Category ----
+
+# Bar Chart of Sleep Disorders (Updated Dataset) - Displaying values and percentages
+sleep_disorder_bar_chart <- ggplot(sleep_health, 
+                                   aes(x = reorder(Sleep.Disorder, -table(Sleep.Disorder)[Sleep.Disorder]), fill = Sleep.Disorder)) + # Arranges bars in order of frequency
+  geom_bar(width = 0.65) +
+  geom_text(stat = "Count", aes(label = after_stat(paste0(count, " (", round(count / sum(count) * 100, 1), "%)"))), # Add counts & percentages as text to bars
+            vjust = -0.5, size = 4.5) + # Formats text
+  scale_fill_brewer(palette = "Dark2") +    # Allows each bar to be a different colour
+  labs(title = "Number of Survey Respondents per Sleep Disorder",
+       x = "Sleep Disorder",y = "Number of respondents") +
+  theme_minimal(base_size = 14) +
+  theme(legend.position = "none",plot.title = element_text(face = "bold")) # Remove legend and formats text
+
+# Save image
+ggsave("images/sleep_disorder_chart.png", width = 8, height = 6, dpi = 300)
+
+
+# Bar Chart of BMI Category (Updated Dataset) - Displaying values and percentages
+bmi_bar_chart<- ggplot(sleep_health, 
+                       aes(x = reorder(BMI.Category, -table(BMI.Category)[BMI.Category]), fill = BMI.Category)) + # Arranges bars in order of frequency
+  geom_bar(width = 0.65) +
+  geom_text(stat = "Count", aes(label = after_stat(paste0(count, " (", round(count/sum(count) * 100, 1), "%)"))), # Add counts & percentages as text to bars
+            vjust = -0.5, size = 4.5) + # Formats text
+  scale_fill_brewer(palette = "Dark2") +    # Allows each bar to be a different colour
+  labs(title = "Number of Survey Respondents per BMI.Category",
+       x = "BMI.Category",y = "Number of respondents") +
+  theme_minimal(base_size = 14) +
+  theme(legend.position = "none",plot.title = element_text(face = "bold")) # Remove legend and formats text
+
+# Save image
+ggsave("images/bmi_chart.png", width = 8, height = 6, dpi = 300)
 
 ## Q2 - Hypothesis Testing (Chi-Squared) ----
 
