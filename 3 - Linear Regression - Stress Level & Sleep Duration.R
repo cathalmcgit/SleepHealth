@@ -135,7 +135,7 @@ cor(sleep_health$Stress.Level,
 
 
 
-# *** Potential confounders -----------------------------------------------
+# *** Potential covariates -----------------------------------------------
 
 # Age relationship with stress --------------------------------------------
 
@@ -322,7 +322,7 @@ ggplot(sleep_health,
 # *** Linear Regression ---------------------------------------------------
 
 
-# Fitting univariate models ----------------------------------------------
+# **Fitting univariate models ----------------------------------------------
 
 
 # Stress model ------------------------------------------------------------
@@ -409,63 +409,202 @@ car::Anova(uni_model_bmi, type = "III")
 
 
 
+#** Multivariable Linear Regression Model -----------------------------------
+
+# Fitting a multivariable linear regression model to include the following variables:
+# Stress Level, Age, Gender, Physical Activity and BMI Category
+
+# Multivariable model -----------------------------------------------------
+model_multi <- lm(Sleep.Duration ~ Stress.Level + Age + Gender + 
+                    Physical.Activity.Level + BMI.Category,
+                  data = sleep_health)
+
+# Summary of the fitted model
+summary(model_multi)
+
+# Results:
+# When all covariates are equal to 0, predicted hours sleep is 7.4hrs.
+# For every 1 unit increase in Stress Level, predicted hours sleep reduces 
+# by 0.31 hrs (controlling for all other covariates). (p < 0.0001)
+# For every 1 year increase in Age, predicted hours sleep increases by 0.03 hrs
+# (controlling for all other covariates). (p < 0.0001)
+# Males are predicted to get 0.33 hrs more sleep than females (controlling for 
+# all other covariates). (p < 0.0001)
+# For every 1 minute increase in Physical Activity, predicted hours sleep 
+# increases by 0.005 hrs (controlling for all other covariates). (p = 0.00035)
+# Overweight BMI has a predicted 0.57hrs less sleep than normal BMI (controlling 
+# for all other covariates). (p < 0.0001)
+# Obese BMI has a predicted 0.28hrs less sleep than normal BMI (controlling 
+# for all other covariates). (p = 0.03465)
+
+
+# Checking if BMI variable has an overall impact on response variable --------
+
+car::Anova(model_multi, type = "III")
+
+# Results: Overall BMI is highly significantly associated with sleep duration
+# after controlling for the other variables (p < 0.0001)
 
 
 
-#*** Q3 possible input - Chihiro -------------------------
+
+# *** Evaluating the model assumptions ------------------------------------
 
 
+# ** Linearity ------------------------------------------------------------
+assumption_data <- data.frame(Fitted = fitted(model_multi),
+                              Observed = sleep_health$Sleep.Duration)
 
-# Creating sleep duration vs stress level category boxplot 
-n_levels <- length(unique(sleep_health$Stress.Level)) 
+# Scatterplot of observed and fitted data ---------------------------------
+# Checking for linearity
+ggplot(assumption_data, aes(x = Fitted, y = Observed)) +
+  geom_point(color = "#1B9E77", size = 2.5) +
+  geom_abline(intercept = 0, slope = 1,
+              color = "#D95F02",
+              linetype = "dashed",
+              linewidth = 1.5) +
+  labs(title = "Observed vs Fitted Values",
+       x = "Fitted Values",
+       y = "Observed Values") +
+  theme_minimal(base_size = 18) +
+  theme(panel.border = element_rect(colour = "black",
+                                    fill = NA,
+                                    linewidth = 2))
 
-ggplot(sleep_health, aes(x = factor(Stress.Level), y = Sleep.Duration, 
-                         fill = factor(Stress.Level))) + 
-  geom_boxplot() + 
-  scale_fill_manual(values = colorRampPalette(c("limegreen", "yellow", "red"), space = "Lab")(n_levels)) + 
-  labs(title = "Sleep Duration by Stress Level", 
-       x = "Stress Level", y = "Sleep Duration (hours per day)") + 
-  theme_minimal(base_size = 14) + 
-  theme(legend.position = "none") 
 
 # Save image
-ggsave("images/sleep_duration_and_stress_level_boxplot.svg", width = 8, height = 6, dpi = 300)
+ggsave("images/Q3/multi_model_scatter.png", 
+       width = 6, 
+       height = 4, 
+       dpi = 300)
 
-# Load the ggplot2 package
-library(ggplot2)
 
-# Generate QQ plot using ggplot for Sleep Duration
-ggplot(sleep_health, aes(sample = Sleep.Duration)) +
-  stat_qq(size = 2) +
-  stat_qq_line(color = "blue", linetype = "dashed", lwd = 1.1) +
-  labs(title = "Normal QQ Plot of Sleep Duration",
+# As there is a close relationship between the observed and fitted values and 
+# no trends deviating from the red line, we can conclude that the linearity 
+# assumption appears to hold.
+
+
+
+# Testing linearity with the stress level covariate -----------------------
+car::crPlots(model_multi, terms = ~ Stress.Level,
+             pch = 20,
+             col = "black",
+             )
+
+# Results: Dashed line is not horizontal, therefore indicates a linear
+# relationship after adjusting for other covariates.
+# There is a small departure of the purple line from the dashed, however
+# this is only slight so unlikely to cause bias in the model.
+
+
+# ** Independence ---------------------------------------------------------
+
+
+# Durbin-Watson test ------------------------------------------------------
+lmtest::dwtest(model_multi)
+
+# Results: p-value = 0.0029 which suggests there is sufficient evidence the 
+# residuals are not independent.
+# It is possible this is due to the data being computer generated and it is
+# duplicating a lot of values.
+# Will check if the Durbin-Watson test is still significant after reordering
+# the data.
+
+
+# Randomly reorder observations
+set.seed(123)
+
+sleep_random <- sleep_health |>
+  slice_sample(prop = 1)
+
+# Refit the model
+model_random <- lm(
+  Sleep.Duration ~ Stress.Level + Age + Gender +
+    Physical.Activity.Level + BMI.Category,
+  data = sleep_random
+)
+
+# Repeat Durbin-Watson test
+lmtest::dwtest(model_random)
+
+# Result: The test is now not significant (p-value = 0.9107)
+# 
+
+
+
+# ** Normality ------------------------------------------------------------
+
+
+# QQ Plot of model  -------------------------------------------------------
+# saving the residuals into the assumption_data data frame
+assumption_data$resid <- residuals(model_multi)
+
+# Generate QQ plot
+ggplot(assumption_data, aes(sample = resid)) +
+  stat_qq(size = 1) +
+  stat_qq_line(color = "#1B9E77",
+               linetype = "dashed",
+               lwd = 0.5) +
+  labs(title = "Normal QQ Plot for Residuals",
        x = "Theoretical Quantiles",
        y = "Sample Quantiles") +
-  theme_minimal(base_size = 14)
-
-# Performing Shapiro-Wilk test for normality for Sleed Duration
-shapiro.test(sleep_health$Sleep.Duration)
-
-###############################################################################
-
-
-
-# Histogram of sleep duration ---------------------------------------------
-
-ggplot(sleep_health, aes(x = Sleep.Duration)) +
-  geom_histogram(fill = "turquoise", 
-                 colour = "white",
-                 binwidth = 0.25
-                 ) +
-  labs(
-    x = "Sleep duration (hours)",
-    y = "Number of participants",
-    title = "Distribution of sleep duration"
-  ) + 
-  theme_minimal(base_size = 14)
+  theme_minimal(base_size = 14)+
+  theme(panel.border = element_rect(colour = "black", fill=NA, linewidth=2))
 
 # Save image
-ggsave("images/sleep_duration_histogram.svg", width = 8, height = 6, dpi = 300)
+ggsave("images/Q3/multi_model_qqplot.png", 
+       width = 4.5, 
+       height = 3, 
+       dpi = 300)
+
+
+# Results: Tails indicate there might be a slight skew to the distribution
+# This can be tested formally using a shapiro-wilk test
+shapiro.test(assumption_data$resid)
+
+# Results: p-value = 0.02838 which would suggest there is enough evidence that
+# the residuals are not normally distributed.
+
+
+
+# ** Homoscedasticity -----------------------------------------------------
+
+# Scale-location plot -----------------------------------------------------
+# Checking for constant variance using a scale-location plot
+plot(model_multi, 3)
+
+# Results - this plot indicates that there may be some departure from the 
+# constant variance assumption for the larger fitted values.
+
+
+# Breusch-Pagan test for constant Variance --------------------------------
+car::ncvTest(model_multi)
+
+# Result: There is not enough evidence to suggest the constant variance 
+# assumption has been broken (p-value = 0.34001). Homoscedasticity assumption 
+# holds.
+
+
+
+# ** Multicollinearity of covariates --------------------------------------
+
+# VIF calculation ---------------------------------------------------------
+# Checking Variance Inflation Factors (VIF) 
+# This shows how much the variance is inflated by the existence of correlation
+# among the covariates in the model.
+
+car::vif(model_multi)
+
+# All VIFs are < 4, there is no need for further investigation and the
+# assumption of multicollinearity holds.
+
+
+
+
+
+
+
+
 
 
 
