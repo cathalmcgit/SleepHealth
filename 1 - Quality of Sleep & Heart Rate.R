@@ -147,3 +147,18 @@ p_qq_all <- ggplot(sleep_health, aes(sample = Heart.Rate)) +
        x = "Theoretical quantiles", y = "Heart rate (bpm)")
 print(p_qq_all)
 
+# Shapiro-Wilk per group
+print(tapply(sleep_health$Heart.Rate, sleep_health$Sleep.Quality.Cat, shapiro.test))
+
+# ---- Kruskal-Wallis Test -------------------------------------------------
+# Kruskal-Wallis Test as data was not normal
+kw.test = kruskal.test(Heart.Rate ~ Sleep.Quality.Cat, data = sleep_health)
+print(kw.test)
+
+# ---- Pairwise comparisons with Wilcoxon rank-sum test --------------------
+
+pairwise_comparisons <- pairwise.wilcox.test(sleep_health$Heart.Rate, sleep_health$Sleep.Quality.Cat, p.adjust.method = "bonferroni")
+print(pairwise_comparisons)
+
+
+
