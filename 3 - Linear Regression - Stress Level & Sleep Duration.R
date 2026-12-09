@@ -57,7 +57,7 @@ var(sleep_health$Sleep.Duration)
 ggplot(sleep_health, aes(x = Sleep.Duration)) +
   geom_histogram(fill = "#7570B3", 
                  colour = "white",
-                 binwidth = 0.25
+                 binwidth = 0.5
   ) +
   labs(
     x = "Sleep duration (hours)",
@@ -388,16 +388,15 @@ sleep_health <- sleep_health |>
                           ordered = FALSE)
   )
 
-uni_model_bmi <- lm(Sleep.Duration ~ BMI.Category, data = sleep_health)
+uni_model_bmi <- lm(Sleep.Duration ~ BMI_grouped, data = sleep_health)
 
 # Summary of the fitted model
 summary(uni_model_bmi)
 
 # A normal BMI would predict a sleep duration of 7.34 hrs
-# An overweight BMI would predict a sleep duration of 0.60 hrs less than those
+# An overweight/obese BMI would predict a sleep duration of 0.58 hrs less than those
 # with a normal BMI which is significantly different (p-value < 0.0001)
-# An obese BMI would predict a sleep duration of 0.44 hrs less than those with
-# a normal BMI, but this is not a significant difference (p-value = 0.125)
+
 
 # Type III test to investigate if BMI variable has an overall impact on
 # sleep duration
@@ -416,11 +415,13 @@ car::Anova(uni_model_bmi, type = "III")
 
 # Multivariable model -----------------------------------------------------
 model_multi <- lm(Sleep.Duration ~ Stress.Level + Age + Gender + 
-                    Physical.Activity.Level + BMI.Category,
+                    Physical.Activity.Level + BMI_grouped,
                   data = sleep_health)
 
 # Summary of the fitted model
 summary(model_multi)
+# Confidence intervals for model
+confint(model_multi)
 
 # Results:
 # When all covariates are equal to 0, predicted hours sleep is 7.4hrs.
@@ -437,13 +438,16 @@ summary(model_multi)
 # Obese BMI has a predicted 0.28hrs less sleep than normal BMI (controlling 
 # for all other covariates). (p = 0.03465)
 
-
-# Checking if BMI variable has an overall impact on response variable --------
-
-car::Anova(model_multi, type = "III")
-
-# Results: Overall BMI is highly significantly associated with sleep duration
-# after controlling for the other variables (p < 0.0001)
+# Reviewing Gender variable to see why association has changed in model
+t.test(sleep_health$Stress.Level ~ sleep_health$Gender)
+t.test(sleep_health$Age ~ sleep_health$Gender)
+t.test(sleep_health$Physical.Activity.Level ~ sleep_health$Gender)
+table(sleep_health$Gender, sleep_health$BMI_grouped)
+# Stress differs by gender significantly (p = 0.0002)
+# Age also differs by gender significantly (p < 0.0001)
+# As the stress coefficient does not change drastically when accounting for 
+# gender then we can conclude that the stress-sleep association is not being 
+# driven by gender.
 
 
 
