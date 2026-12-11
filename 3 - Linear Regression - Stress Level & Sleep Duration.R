@@ -283,7 +283,7 @@ sleep_health$BMI_grouped <- ifelse(sleep_health$BMI.Category %in% c("Overweight"
 
 # Visualisation of the relationship
 ggplot(sleep_health,
-       aes(x = BMI.Category, y = Stress.Level)) +
+       aes(x = BMI_grouped, y = Stress.Level)) +
   geom_boxplot() +
   geom_jitter(width = 0.15, alpha = 0.6) +
   labs(
@@ -293,16 +293,15 @@ ggplot(sleep_health,
   ) +
   theme_minimal(base_size = 14)
 
-# Median is higher in Overweight category than the other 2
-# Some variation in IQR - Overweight has greatest variation
-# There is a lot of overlap with the boxes - Median for Overweight is overlapped
-# by the Obese box, but not the Normal box. Unlikely to be a difference overall.
+# Median is higher in Overweight/Obese category
+# No variance IQR
+# There is a lot of overlap with the boxes - unlikely to be a difference overall.
 
-# BMI Category relationship with sleep duration ------------------------------------
+# BMI relationship with sleep duration ------------------------------------
 
 # Visualisation of the relationship
 ggplot(sleep_health,
-       aes(x = BMI.Category, y = Sleep.Duration)) +
+       aes(x = BMI_grouped, y = Sleep.Duration)) +
   geom_boxplot() +
   geom_jitter(width = 0.15, alpha = 0.6) +
   labs(
@@ -313,9 +312,8 @@ ggplot(sleep_health,
   theme_minimal(base_size = 14)
 
 # There is greater differences among the medians
-# IQR is similar for Normal and Overweight indicating similar variation
-# There is no overlap of boxes for Normal and Overweight - limited number of
-# data points in the Obese section so not as conclusive.
+# Slight variation in IQR
+# Slight overlap of boxes - potential for a significant difference# 
 
 
 
@@ -381,13 +379,6 @@ summary(uni_model_gender)
 
 
 # BMI model ---------------------------------------------------------------
-# changing bmi category to an un-ordered factor
-sleep_health <- sleep_health |>
-  mutate(
-    BMI.Category = factor(BMI.Category,
-                          ordered = FALSE)
-  )
-
 uni_model_bmi <- lm(Sleep.Duration ~ BMI_grouped, data = sleep_health)
 
 # Summary of the fitted model
