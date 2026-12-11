@@ -106,11 +106,16 @@ save(sleep_health, file = 'data/SleepHealth_Updated.rda')
 
 ## Q2 - Exploratory Data Analysis ----
 
-### Slide 14 ---- Bar Charts of Sleep Disorders and BMI Category ----
+### Slide 14 ---- Frequency Table and Bar Chart of Sleep Disorders ----
 
-# Bar Chart of Sleep Disorders (Updated Dataset) - Displaying values and percentages
+# Frequency table for Sleep Disorders
+sleep_disorder_ftable  <- cbind(Frequency = table(sleep_health$Sleep.Disorder),
+                                Percentage = paste0(round(prop.table(table(sleep_health$Sleep.Disorder)) * 100, 1),"%"))
+
+
+# Bar Chart of Sleep Disorders - Displaying values and percentages
 sleep_disorder_bar_chart <- ggplot(sleep_health, 
-                                   aes(x = reorder(Sleep.Disorder, -table(Sleep.Disorder)[Sleep.Disorder]), fill = Sleep.Disorder)) + # Arranges bars in order of frequency
+  aes(x = reorder(Sleep.Disorder, -table(Sleep.Disorder)[Sleep.Disorder]), fill = Sleep.Disorder)) + # Arranges bars in order of frequency
   geom_bar(width = 0.65) +
   geom_text(stat = "Count", aes(label = after_stat(paste0(count, " (", round(count / sum(count) * 100, 1), "%)"))), # Add counts & percentages as text to bars
             vjust = -0.5, size = 4.5) + # Formats text
@@ -124,9 +129,16 @@ sleep_disorder_bar_chart <- ggplot(sleep_health,
 ggsave("images/sleep_disorder_chart.png", width = 8, height = 6, dpi = 300)
 
 
-# Bar Chart of BMI Category (Updated Dataset) - Displaying values and percentages
+### Slide 15 ---- Frequency Table and Bar Chart of BMI Categories ----
+
+# Frequency table for BMI Category on Original Dataset
+bmi_ftable <- cbind(Frequency = table(sleep_health$BMI.Category),
+                    Percentage = paste0(round(prop.table(table(sleep_health$BMI.Category)) * 100, 1),"%"))
+
+
+# Bar Chart of BMI Category - Displaying values and percentages
 bmi_bar_chart<- ggplot(sleep_health, 
-                       aes(x = reorder(BMI.Category, -table(BMI.Category)[BMI.Category]), fill = BMI.Category)) + # Arranges bars in order of frequency
+  aes(x = reorder(BMI.Category, -table(BMI.Category)[BMI.Category]), fill = BMI.Category)) + # Arranges bars in order of frequency
   geom_bar(width = 0.65) +
   geom_text(stat = "Count", aes(label = after_stat(paste0(count, " (", round(count/sum(count) * 100, 1), "%)"))), # Add counts & percentages as text to bars
             vjust = -0.5, size = 4.5) + # Formats text
@@ -139,7 +151,42 @@ bmi_bar_chart<- ggplot(sleep_health,
 # Save image
 ggsave("images/bmi_chart.png", width = 8, height = 6, dpi = 300)
 
-## Q2 - Hypothesis Testing (Chi-Squared) ----
+
+### Slide 15 ---- Contingency Table of Sleep Disorders and BMI Categories ----
+
+## Contingency Table
+bmi_disorder_table <- table(Sleep_Disorder = sleep_health$Sleep.Disorder, BMI = sleep_health$BMI.Category)
+
+# adding row and column sums
+bmi_disorder_table_margins <- addmargins(table(Sleep_Disorder = sleep_health$Sleep.Disorder, BMI = sleep_health$BMI.Category), c(1,2))
+
+bmi_disorder_table
+
+# Calculate row percentages
+percent_ctable <- round(prop.table(bmi_disorder_table[-nrow(bmi_disorder_table), -ncol(bmi_disorder_table)], 1) * 100, 1)
+
+percent_ctable
+
+### Slide 16 ---- Contingency Table of Sleep Disorders and BMI Categories ----
+
+# Viewing contingency table
+table(sleep_health$BMI.Category, sleep_health$Sleep.Disorder) 
+
+# Create a new combined variable 
+sleep_health$BMI_grouped <- ifelse(sleep_health$BMI.Category %in% c("Overweight", "Obese"), 
+                                   "Overweight/Obese", "Normal") 
+
+### Slide 17 ---- Contingency Table of Sleep Disorders and BMI Categories ----
+
+# Viewing contingency table ahead of performing a Chi-Squared Test 
+table(sleep_health$BMI_grouped, sleep_health$Sleep.Disorder) 
+
+## Q2 - Hypothesis Testing (Chi-Squared (χ²) Test of Independence) ----
+
+### Slide 18 ---- Results of Chi-Squared (χ²) Test ----
+
+# Perform chi-squared test of independence 
+chisq.test(sleep_health$BMI_grouped, sleep_health$Sleep.Disorder, correct = FALSE) 
 
 
 #*******************************************************************************
