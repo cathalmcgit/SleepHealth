@@ -88,7 +88,7 @@ save(sleep_health, file = 'data/SleepHealth_Updated.rda')
 #
 #*******************************************************************************
 
-## Q1 - Exploratory Data Analysis ----
+### Slide 6 ---- Q1 - Exploratory Data Analysis ---- 
 
 # setting theme for plots
 theme_set(theme_minimal(base_size = 16))
@@ -96,14 +96,13 @@ theme_set(theme_minimal(base_size = 16))
 # ColorBrewer palettes: Set2 for filled areas, Dark2 for points and lines
 dark2 <- RColorBrewer::brewer.pal(8, "Dark2")
 
-
 # 1-2 terrible, 3-4 poor, 5-6 fair, 7-8 good, 9-10 excellent
 sleep_health$Sleep.Quality.Cat <- cut(sleep_health$Quality.of.Sleep,
                                       breaks = c(0, 2, 4, 6, 8, 10),
                                       labels = c("Terrrible", "Poor", "Fair", "Good", "Excellent"))
-
 print(table(sleep_health$Sleep.Quality.Cat))
 
+### Slide 7 ---- 
 # box plots for heart rate by sleep quality categories.
 p_box <- ggplot(sleep_health, aes(Sleep.Quality.Cat, Heart.Rate, fill = Sleep.Quality.Cat)) +
   geom_boxplot(width = 0.55, outlier.shape = NA, show.legend = FALSE) +
@@ -114,8 +113,8 @@ p_box <- ggplot(sleep_health, aes(Sleep.Quality.Cat, Heart.Rate, fill = Sleep.Qu
   theme_minimal()
 print(p_box)
 
-# ---- Plots (with fair and poor combined) ------------------------------------------------------------
-
+### Slide 6 ---- Plots (with fair and poor combined) ------------------------------------------------------------
+ 
 # 3-6 poor/fair, 7-8 good, 9-10 excellent
 # (poor and fair combined due to small counts in the poor category)
 sleep_health$Sleep.Quality.Cat <- cut(sleep_health$Quality.of.Sleep,
@@ -124,7 +123,7 @@ sleep_health$Sleep.Quality.Cat <- cut(sleep_health$Quality.of.Sleep,
 
 print(table(sleep_health$Sleep.Quality.Cat))
 
-
+### Slide 7 ---- 
 # box plots for heart rate by sleep quality categories with poor and fair combined.
 p_box <- ggplot(sleep_health, aes(Sleep.Quality.Cat, Heart.Rate, fill = Sleep.Quality.Cat)) +
   geom_boxplot(width = 0.55, outlier.shape = NA, show.legend = FALSE) +
@@ -136,7 +135,8 @@ p_box <- ggplot(sleep_health, aes(Sleep.Quality.Cat, Heart.Rate, fill = Sleep.Qu
 
 print(p_box)
 
-# ---- Summary statistics -----------------------------------------------
+### Slide 6 and 11 ---- Summary statistics -----------------------------------------------
+
 hr_summary <- sleep_health %>%
   group_by(Sleep.Quality.Cat) %>%
   summarise(n = n(),
@@ -152,7 +152,8 @@ hr_summary <- sleep_health %>%
 print(hr_summary)
 
 
-# ---- Normality within groups -------------------------------------------
+### Slide 8 ---- Normality within groups -------------------------------------------
+
 # checking for normality of heart rate within groups visually using historgrams
 p_hist <- ggplot(sleep_health, aes(Heart.Rate, fill = Sleep.Quality.Cat)) +
   geom_histogram(binwidth = 2, colour = "white", show.legend = FALSE) +
@@ -161,7 +162,8 @@ p_hist <- ggplot(sleep_health, aes(Heart.Rate, fill = Sleep.Quality.Cat)) +
   labs(title = "Histograms of heart rate by group", x = "Heart rate (bpm)", y = "Count")
 print(p_hist)
 
-# ---- Normality for full heart rate data -------------------------------------------
+### Slide 8 ---- Normality for full heart rate data -------------------------------------------
+ 
 # checking for normality for full heart rate data using QQ-plot 
 p_qq_all <- ggplot(sleep_health, aes(sample = Heart.Rate)) +
   stat_qq(colour = dark2[1]) +
@@ -170,15 +172,17 @@ p_qq_all <- ggplot(sleep_health, aes(sample = Heart.Rate)) +
        x = "Theoretical quantiles", y = "Heart rate (bpm)")
 print(p_qq_all)
 
-# Shapiro-Wilk normality test per group
+### Slide 9 ---- Shapiro-Wilk normality test per group
 print(tapply(sleep_health$Heart.Rate, sleep_health$Sleep.Quality.Cat, shapiro.test))
 
-# ---- Kruskal-Wallis Test -------------------------------------------------
+### Slide 10 ---- Kruskal-Wallis Test -------------------------------------------------
+
 # Kruskal-Wallis Test as HR data was not normally distributed
 kw.test = kruskal.test(Heart.Rate ~ Sleep.Quality.Cat, data = sleep_health)
 print(kw.test)
 
-# ---- Pairwise comparisons with Wilcoxon rank-sum test --------------------
+### Slide 10 ---- Pairwise comparisons with Wilcoxon rank-sum test --------------------
+
 # using Bonferroni correcion
 pairwise_comparisons <- pairwise.wilcox.test(sleep_health$Heart.Rate, sleep_health$Sleep.Quality.Cat, p.adjust.method = "bonferroni")
 print(pairwise_comparisons)
