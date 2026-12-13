@@ -19,8 +19,9 @@ load('data/SleepHealth_Updated.rda')
 # Summary statistics
 summary(sleep_health$Stress.Level)
 
-# Variance = 3.029
+
 var(sleep_health$Stress.Level)
+# Variance = 3.029
 
 # Bar chart of stress level -----------------------------------------------
 # Using a bar chart as it is an ordinal rating scale
