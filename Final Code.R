@@ -90,12 +90,86 @@ save(sleep_health, file = 'data/SleepHealth_Updated.rda')
 
 ## Q1 - Exploratory Data Analysis ----
 
+# setting theme for plots
+theme_set(theme_minimal(base_size = 16))
+
+# ColorBrewer palettes: Set2 for filled areas, Dark2 for points and lines
+dark2 <- RColorBrewer::brewer.pal(8, "Dark2")
 
 
-## Q1 - Hypothesis Testing (ANOVA) ----
+# 1-2 very poor, 3-4 poor, 5-6 fair, 7-8 good, 9-10 excellent
+sleep_health$Sleep.Quality.Cat <- cut(sleep_health$Quality.of.Sleep,
+                                      breaks = c(0, 2, 4, 6, 8, 10),
+                                      labels = c("Terrrible", "Poor", "Fair", "Good", "Excellent"))
 
-# H0: mean heart rate is equal across sleep quality groups
-# H1: at least one group mean differs
+print(table(sleep_health$Sleep.Quality.Cat))
+
+# 3-6 terrible/poor, 5-6 fair, 7-8 good, 9-10 excellent
+# (poor and fair combined due to small counts in the poor category)
+sleep_health$Sleep.Quality.Cat <- cut(sleep_health$Quality.of.Sleep,
+                                      breaks = c(0, 2, 6, 8, 10),
+                                      labels = c("Terrible", "Poor/Fair", "Good", "Excellent"))
+
+print(table(sleep_health$Sleep.Quality.Cat))
+
+# no observations in "Terrible", so drop the empty level
+sleep_health$Sleep.Quality.Cat <- droplevels(sleep_health$Sleep.Quality.Cat)
+
+# ---- Summary statistics -----------------------------------------------
+hr_summary <- sleep_health %>%
+  group_by(Sleep.Quality.Cat) %>%
+  summarise(n = n(),
+            mean = mean(Heart.Rate),
+            sd = sd(Heart.Rate),
+            se = sd / sqrt(n),
+            median = median(Heart.Rate),
+            IQR = IQR(Heart.Rate),
+            min = min(Heart.Rate),
+            max = max(Heart.Rate)) %>%
+  mutate(ci_lower = mean - qt(0.975, n - 1) * se,
+         ci_upper = mean + qt(0.975, n - 1) * se)
+print(hr_summary)
+
+# ---- Plots ------------------------------------------------------------
+p_box <- ggplot(sleep_health, aes(Sleep.Quality.Cat, Heart.Rate, fill = Sleep.Quality.Cat)) +
+  geom_boxplot(width = 0.55, outlier.shape = NA, show.legend = FALSE) +
+  geom_jitter(width = 0.12, height = 0.25, alpha = 0.45, show.legend = FALSE) + 
+  scale_fill_brewer(palette = "Set2") +
+  labs(title = "Heart rate by sleep quality category with poor and fair categories combined",
+       x = "Sleep quality category", y = "Resting heart rate (bpm)") +
+  theme_minimal()
+print(p_box)
+
+# ---- Normality within groups -------------------------------------------
+# checking for normality of heart rate within groups visually using historgrams
+p_hist <- ggplot(sleep_health, aes(Heart.Rate, fill = Sleep.Quality.Cat)) +
+  geom_histogram(binwidth = 2, colour = "white", show.legend = FALSE) +
+  facet_wrap(~ Sleep.Quality.Cat, nrow = 1) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(title = "Histograms of heart rate by group", x = "Heart rate (bpm)", y = "Count")
+print(p_hist)
+
+# ---- Normality for full heart rate data -------------------------------------------
+# checking for normality for full heart rate data using QQ-plot 
+p_qq_all <- ggplot(sleep_health, aes(sample = Heart.Rate)) +
+  stat_qq(colour = dark2[1]) +
+  stat_qq_line(colour = "black") +
+  labs(title = "Normal Q-Q plot of heart rate",
+       x = "Theoretical quantiles", y = "Heart rate (bpm)")
+print(p_qq_all)
+
+# Shapiro-Wilk normality test per group
+print(tapply(sleep_health$Heart.Rate, sleep_health$Sleep.Quality.Cat, shapiro.test))
+
+# ---- Kruskal-Wallis Test -------------------------------------------------
+# Kruskal-Wallis Test as HR data was not normally distributed
+kw.test = kruskal.test(Heart.Rate ~ Sleep.Quality.Cat, data = sleep_health)
+print(kw.test)
+
+# ---- Pairwise comparisons with Wilcoxon rank-sum test --------------------
+# using Bonferroni correcion
+pairwise_comparisons <- pairwise.wilcox.test(sleep_health$Heart.Rate, sleep_health$Sleep.Quality.Cat, p.adjust.method = "bonferroni")
+print(pairwise_comparisons)
 
 
 #*******************************************************************************
