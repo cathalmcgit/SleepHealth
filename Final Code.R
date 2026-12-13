@@ -97,14 +97,26 @@ theme_set(theme_minimal(base_size = 16))
 dark2 <- RColorBrewer::brewer.pal(8, "Dark2")
 
 
-# 1-2 very poor, 3-4 poor, 5-6 fair, 7-8 good, 9-10 excellent
+# 1-2 terrible, 3-4 poor, 5-6 fair, 7-8 good, 9-10 excellent
 sleep_health$Sleep.Quality.Cat <- cut(sleep_health$Quality.of.Sleep,
                                       breaks = c(0, 2, 4, 6, 8, 10),
                                       labels = c("Terrrible", "Poor", "Fair", "Good", "Excellent"))
 
 print(table(sleep_health$Sleep.Quality.Cat))
 
-# 3-6 terrible/poor, 5-6 fair, 7-8 good, 9-10 excellent
+# box plots for heart rate by sleep quality categories.
+p_box <- ggplot(sleep_health, aes(Sleep.Quality.Cat, Heart.Rate, fill = Sleep.Quality.Cat)) +
+  geom_boxplot(width = 0.55, outlier.shape = NA, show.legend = FALSE) +
+  geom_jitter(width = 0.12, height = 0.25, alpha = 0.45, show.legend = FALSE) + 
+  scale_fill_brewer(palette = "Dark2") +
+  labs(title = "Heart rate by sleep quality category",
+       x = "Sleep quality category", y = "Resting heart rate (bpm)") +
+  theme_minimal()
+print(p_box)
+
+# ---- Plots (with fair and poor combined) ------------------------------------------------------------
+
+# 3-6 poor/fair, 7-8 good, 9-10 excellent
 # (poor and fair combined due to small counts in the poor category)
 sleep_health$Sleep.Quality.Cat <- cut(sleep_health$Quality.of.Sleep,
                                       breaks = c(0, 2, 6, 8, 10),
@@ -112,8 +124,17 @@ sleep_health$Sleep.Quality.Cat <- cut(sleep_health$Quality.of.Sleep,
 
 print(table(sleep_health$Sleep.Quality.Cat))
 
-# no observations in "Terrible", so drop the empty level
-sleep_health$Sleep.Quality.Cat <- droplevels(sleep_health$Sleep.Quality.Cat)
+
+# box plots for heart rate by sleep quality categories with poor and fair combined.
+p_box <- ggplot(sleep_health, aes(Sleep.Quality.Cat, Heart.Rate, fill = Sleep.Quality.Cat)) +
+  geom_boxplot(width = 0.55, outlier.shape = NA, show.legend = FALSE) +
+  geom_jitter(width = 0.12, height = 0.25, alpha = 0.45, show.legend = FALSE) + 
+  scale_fill_manual(values = RColorBrewer::brewer.pal(8, "Dark2")[-1]) +
+  labs(title = "Heart rate by sleep quality category with poor and fair catgories combined",
+       x = "Sleep quality category", y = "Resting heart rate (bpm)") +
+  theme_minimal()
+
+print(p_box)
 
 # ---- Summary statistics -----------------------------------------------
 hr_summary <- sleep_health %>%
@@ -130,22 +151,13 @@ hr_summary <- sleep_health %>%
          ci_upper = mean + qt(0.975, n - 1) * se)
 print(hr_summary)
 
-# ---- Plots ------------------------------------------------------------
-p_box <- ggplot(sleep_health, aes(Sleep.Quality.Cat, Heart.Rate, fill = Sleep.Quality.Cat)) +
-  geom_boxplot(width = 0.55, outlier.shape = NA, show.legend = FALSE) +
-  geom_jitter(width = 0.12, height = 0.25, alpha = 0.45, show.legend = FALSE) + 
-  scale_fill_brewer(palette = "Set2") +
-  labs(title = "Heart rate by sleep quality category with poor and fair categories combined",
-       x = "Sleep quality category", y = "Resting heart rate (bpm)") +
-  theme_minimal()
-print(p_box)
 
 # ---- Normality within groups -------------------------------------------
 # checking for normality of heart rate within groups visually using historgrams
 p_hist <- ggplot(sleep_health, aes(Heart.Rate, fill = Sleep.Quality.Cat)) +
   geom_histogram(binwidth = 2, colour = "white", show.legend = FALSE) +
   facet_wrap(~ Sleep.Quality.Cat, nrow = 1) +
-  scale_fill_brewer(palette = "Set2") +
+  scale_fill_manual(values = RColorBrewer::brewer.pal(8, "Dark2")[-1])  +
   labs(title = "Histograms of heart rate by group", x = "Heart rate (bpm)", y = "Count")
 print(p_hist)
 
